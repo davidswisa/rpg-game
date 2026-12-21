@@ -1,4 +1,4 @@
-package main
+package audio
 
 import (
 	"encoding/binary"
@@ -8,28 +8,28 @@ import (
 	"time"
 
 	ebitaudio "github.com/hajimehoshi/ebiten/v2/audio"
+
+	"go-game/internal/core"
 )
 
-const (
-	audioSampleRate = 44100
-)
+const audioSampleRate = 44100
 
-type soundEffect string
+type SoundEffect string
 
 const (
-	sfxSwordSwing soundEffect = "sword_swing"
-	sfxMagicCast  soundEffect = "magic_cast"
-	sfxBossCast   soundEffect = "boss_cast"
-	sfxMonsterHit soundEffect = "monster_hit"
-	sfxMonsterDie soundEffect = "monster_die"
-	sfxPlayerHurt soundEffect = "player_hurt"
-	sfxPickup     soundEffect = "pickup"
-	sfxChestOpen  soundEffect = "chest_open"
-	sfxTalk       soundEffect = "talk"
-	sfxStairs     soundEffect = "stairs"
-	sfxLevelUp    soundEffect = "level_up"
-	sfxVictory    soundEffect = "victory"
-	sfxGameOver   soundEffect = "game_over"
+	SfxSwordSwing SoundEffect = "sword_swing"
+	SfxMagicCast  SoundEffect = "magic_cast"
+	SfxBossCast   SoundEffect = "boss_cast"
+	SfxMonsterHit SoundEffect = "monster_hit"
+	SfxMonsterDie SoundEffect = "monster_die"
+	SfxPlayerHurt SoundEffect = "player_hurt"
+	SfxPickup     SoundEffect = "pickup"
+	SfxChestOpen  SoundEffect = "chest_open"
+	SfxTalk       SoundEffect = "talk"
+	SfxStairs     SoundEffect = "stairs"
+	SfxLevelUp    SoundEffect = "level_up"
+	SfxVictory    SoundEffect = "victory"
+	SfxGameOver   SoundEffect = "game_over"
 )
 
 type activeVoice struct {
@@ -50,12 +50,14 @@ func (s *synthStream) Read(p []byte) (int, error) {
 }
 
 var (
-	audioMu      sync.Mutex
-	audioCtx     *ebitaudio.Context
-	audioPlayer  *ebitaudio.Player
-	audioEnabled bool
-	audioMuted   bool
-	sfxBank        map[soundEffect][]int16
+	audioMu        sync.Mutex
+	audioCtx       *ebitaudio.Context
+	audioPlayer    *ebitaudio.Player
+	audioEnabled   bool
+	audioMuted     bool
+	playbackPaused bool
+	playbackOver   bool
+	sfxBank        map[SoundEffect][]int16
 	activeVoices   []activeVoice
 	overworldMusic []int16
 	dungeonMusic   []int16
@@ -63,8 +65,8 @@ var (
 	musicCursor    int
 )
 
-func initAudio() {
-	buildSoundBank()
+func Init() {
+	BuildSoundBank()
 
 	audioCtx = ebitaudio.CurrentContext()
 	if audioCtx == nil {
@@ -83,7 +85,7 @@ func initAudio() {
 	audioEnabled = true
 }
 
-func closeAudio() {
+func Close() {
 	if audioPlayer != nil {
 		_ = audioPlayer.Close()
 		audioPlayer = nil
@@ -91,7 +93,7 @@ func closeAudio() {
 	audioEnabled = false
 }
 
-func toggleMute() {
+func ToggleMute() {
 	audioMu.Lock()
 	audioMuted = !audioMuted
 	if audioMuted {
@@ -100,7 +102,29 @@ func toggleMute() {
 	audioMu.Unlock()
 }
 
-func playSFX(effect soundEffect) {
+func SetMuted(muted bool) {
+	audioMu.Lock()
+	audioMuted = muted
+	if audioMuted {
+		activeVoices = nil
+	}
+	audioMu.Unlock()
+}
+
+func IsMuted() bool {
+	audioMu.Lock()
+	defer audioMu.Unlock()
+	return audioMuted
+}
+
+func SetPlaybackState(paused, gameOver bool) {
+	audioMu.Lock()
+	playbackPaused = paused
+	playbackOver = gameOver
+	audioMu.Unlock()
+}
+
+func PlaySFX(effect SoundEffect) {
 	audioMu.Lock()
 	defer audioMu.Unlock()
 
@@ -111,15 +135,25 @@ func playSFX(effect soundEffect) {
 	if !ok || len(samples) == 0 {
 		return
 	}
-	// Cap simultaneous voices so bursts stay crisp and never clip harshly
 	if len(activeVoices) >= 12 {
 		activeVoices = activeVoices[1:]
 	}
 	activeVoices = append(activeVoices, activeVoice{samples: samples, pos: 0})
 }
 
-func mixNextChunk(outMonoBytes []byte) {
-	// Retained helper for mono buffer mixing tests (2 bytes per sample)
+func SFXSamples(effect SoundEffect) []int16 {
+	audioMu.Lock()
+	defer audioMu.Unlock()
+	return sfxBank[effect]
+}
+
+func HasMusicLoop() bool {
+	audioMu.Lock()
+	defer audioMu.Unlock()
+	return len(musicLoop) > 0
+}
+
+func MixNextChunk(outMonoBytes []byte) {
 	stereo := make([]byte, len(outMonoBytes)*2)
 	mixStereoChunk(stereo)
 	for i := 0; i < len(outMonoBytes)/2; i++ {
@@ -132,7 +166,7 @@ func mixStereoChunk(outBytes []byte) {
 	audioMu.Lock()
 	defer audioMu.Unlock()
 
-	if audioMuted || gamePaused {
+	if audioMuted || playbackPaused {
 		for i := range outBytes {
 			outBytes[i] = 0
 		}
@@ -140,7 +174,7 @@ func mixStereoChunk(outBytes []byte) {
 	}
 
 	numFrames := len(outBytes) / 4
-	playMusic := len(musicLoop) > 0 && !gameOver
+	playMusic := len(musicLoop) > 0 && !playbackOver
 
 	for i := 0; i < numFrames; i++ {
 		var mix int32
@@ -171,7 +205,6 @@ func mixStereoChunk(outBytes []byte) {
 		binary.LittleEndian.PutUint16(outBytes[i*4+2:], u)
 	}
 
-	// Compact finished voices
 	kept := activeVoices[:0]
 	for _, v := range activeVoices {
 		if v.pos < len(v.samples) {
@@ -181,10 +214,10 @@ func mixStereoChunk(outBytes []byte) {
 	activeVoices = kept
 }
 
-func setMusicZone(zone mapZone) {
+func SetMusicZone(zone core.MapZone) {
 	audioMu.Lock()
 	defer audioMu.Unlock()
-	if zone == zoneDungeon && len(dungeonMusic) > 0 {
+	if zone == core.ZoneDungeon && len(dungeonMusic) > 0 {
 		musicLoop = dungeonMusic
 	} else if len(overworldMusic) > 0 {
 		musicLoop = overworldMusic
@@ -192,40 +225,42 @@ func setMusicZone(zone mapZone) {
 	musicCursor = 0
 }
 
-func buildSoundBank() {
+func BuildSoundBank() {
+	audioMu.Lock()
+	defer audioMu.Unlock()
 	if sfxBank != nil {
 		return
 	}
 	rng := rand.New(rand.NewSource(42))
 
-	sfxBank = map[soundEffect][]int16{
-		sfxSwordSwing: synthMissile(0.11, 0.22, rng),
-		sfxMagicCast:  synthSweep(0.16, 460, 960, 0.24, waveTriangle),
-		sfxBossCast:   synthSweep(0.22, 320, 120, 0.25, waveSquare),
-		sfxMonsterHit: synthExplosion(0.12, 220, 90, 0.28, rng),
-		sfxMonsterDie: synthExplosion(0.28, 170, 45, 0.34, rng),
-		sfxPlayerHurt: synthSweep(0.18, 280, 95, 0.34, waveSquare),
-		sfxPickup:     synthArpeggio([]float64{587.33, 880.00}, 0.055, 0.22),
-		sfxChestOpen:  synthArpeggio([]float64{392.00, 493.88, 587.33, 783.99}, 0.075, 0.25),
-		sfxTalk:       synthArpeggio([]float64{523.25, 659.25}, 0.04, 0.16),
-		sfxStairs:     synthArpeggio([]float64{440.00, 349.23, 293.66}, 0.08, 0.22),
-		sfxLevelUp:    synthArpeggio([]float64{440.00, 554.37, 659.25, 880.00}, 0.09, 0.28),
-		sfxVictory:    synthArpeggio([]float64{523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50}, 0.11, 0.30),
-		sfxGameOver:   synthArpeggio([]float64{392, 349.23, 311.13, 261.63}, 0.16, 0.28),
+	sfxBank = map[SoundEffect][]int16{
+		SfxSwordSwing: synthMissile(0.11, 0.22, rng),
+		SfxMagicCast:  synthSweep(0.16, 460, 960, 0.24, waveTriangle),
+		SfxBossCast:   synthSweep(0.22, 320, 120, 0.25, waveSquare),
+		SfxMonsterHit: synthExplosion(0.12, 220, 90, 0.28, rng),
+		SfxMonsterDie: synthExplosion(0.28, 170, 45, 0.34, rng),
+		SfxPlayerHurt: synthSweep(0.18, 280, 95, 0.34, waveSquare),
+		SfxPickup:     synthArpeggio([]float64{587.33, 880.00}, 0.055, 0.22),
+		SfxChestOpen:  synthArpeggio([]float64{392.00, 493.88, 587.33, 783.99}, 0.075, 0.25),
+		SfxTalk:       synthArpeggio([]float64{523.25, 659.25}, 0.04, 0.16),
+		SfxStairs:     synthArpeggio([]float64{440.00, 349.23, 293.66}, 0.08, 0.22),
+		SfxLevelUp:    synthArpeggio([]float64{440.00, 554.37, 659.25, 880.00}, 0.09, 0.28),
+		SfxVictory:    synthArpeggio([]float64{523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50}, 0.11, 0.30),
+		SfxGameOver:   synthArpeggio([]float64{392, 349.23, 311.13, 261.63}, 0.16, 0.28),
 	}
 
 	overworldMusic = synthMelodyLoop([]float64{
-		261.63, 329.63, 392.00, 329.63, // C4 E4 G4 E4
-		293.66, 349.23, 440.00, 349.23, // D4 F4 A4 F4
-		329.63, 392.00, 493.88, 392.00, // E4 G4 B4 G4
-		261.63, 329.63, 392.00, 523.25, // C4 E4 G4 C5
+		261.63, 329.63, 392.00, 329.63,
+		293.66, 349.23, 440.00, 349.23,
+		329.63, 392.00, 493.88, 392.00,
+		261.63, 329.63, 392.00, 523.25,
 	}, 0.22, waveTriangle, 0.08)
 
 	dungeonMusic = synthMelodyLoop([]float64{
-		110.00, 130.81, 164.81, 130.81, // A2 C3 E3 C3
-		103.83, 130.81, 155.56, 130.81, // G#2 C3 D#3 C3
-		98.00, 123.47, 146.83, 123.47, // G2 B2 D3 B2
-		92.50, 110.00, 138.59, 110.00, // F#2 A2 C#3 A2
+		110.00, 130.81, 164.81, 130.81,
+		103.83, 130.81, 155.56, 130.81,
+		98.00, 123.47, 146.83, 123.47,
+		92.50, 110.00, 138.59, 110.00,
 	}, 0.26, waveSquare, 0.07)
 
 	musicLoop = overworldMusic
@@ -304,7 +339,6 @@ func synthExplosion(durationSec, startFreq, endFreq, volume float64, rng *rand.R
 
 	for i := 0; i < n; i++ {
 		t := float64(i) / float64(n)
-		// Sample-and-hold bitcrushed noise (retro 8-bit explosion texture)
 		holdStep := 6 + int(t*22)
 		if i%holdStep == 0 {
 			heldNoise = rng.Float64()*2.0 - 1.0

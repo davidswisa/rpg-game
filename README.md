@@ -41,4 +41,23 @@ make test
   - **Oakvale Village & Eastern Wilds:** Cottages, villagers with quest hints, healing shrine, river bridge, treasure chests, slimes, dusk bats, skeletons, and ancient stone ruins.
   - **The Shadow Crypt (Dungeon):** Descend the stone stairs into torch-lit chambers guarded by wall-phasing wraiths, skeletons, and the **Dread Necromancer** boss (fires 3-orb dark magic barrages).
 - **Real-Time Combat & Progression:** Directional sword arc slashes with knockback, ranged firebolts, loot drops (gold, hearts, potions), XP leveling, and automatic stat growth.
-- **Self-Contained Pure Go (`//go:embed`):** Embeds the 16×16 RPG tilesets (`images/rpg/`) and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
+- **Self-Contained Pure Go (`//go:embed`):** Embeds the 32×32 forest hero sprite sheet (`images/a-platformer-in-the-forest/characters.png`, evolving appearance at Lv 1, Lv 2, and Lv 3+) alongside the 16×16 RPG tilesets (`images/rpg/`), and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
+
+## Project Structure
+
+```text
+.
+├── main.go                 # Window setup & Ebitengine entrypoint
+├── assets_embed.go         # //go:embed declaration for embedded PNG sprite sheets
+├── game_test.go            # Integration tests & PNG map preview generator
+└── internal/
+    ├── core/               # Shared geometry (Vector, AABB, Collider), projectiles & loot types
+    ├── assets/             # Sprite sheet decoding & nearest-neighbor cell rendering
+    ├── audio/              # Procedural chiptune SFX & zone music synthesizer
+    ├── player/             # Hero movement, combat (sword & firebolt), XP/leveling & rendering
+    ├── enemy/              # Monster definitions, AI, boss patterns & zone spawn tables
+    ├── npc/                # Villager NPCs, dialogue cycling & overworld NPC spawns
+    ├── world/              # TileMap, collision, props, overworld & dungeon builders
+    ├── ui/                 # Bitmap pixel font, HUD bars, dialogue boxes & status overlays
+    └── game/               # Main game loop, zone transitions, combat & interaction wiring
+```
