@@ -1,0 +1,25 @@
+{
+    "name": "player",
+    "frames": [
+        {
+            "name": "sprite-01",
+            "position": {
+                "x": 2,
+                "y": 40,
+                "w": 31,
+                "h": 43
+            }
+        },
+        {
+            "name": "sprite-01",
+            "position": {
+                "x": 2,
+                "y": 86,
+                "w": 31,
+                "h": 43
+            }
+        }
+    ],
+    "loop": true,
+    "sourceSize": {"w": 0, "h": 0}
+}

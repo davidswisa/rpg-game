@@ -1,0 +1,43 @@
+{
+    "name": "basic_enemy_idle",
+    "frames": [
+        {
+            "name": "sprite-00",
+            "position": {
+                "x": 4,
+                "y": 144,
+                "w": 39,
+                "h": 29
+            }
+        },
+        {
+            "name": "sprite-01",
+            "position": {
+                "x": 52,
+                "y": 144,
+                "w": 39,
+                "h": 29
+            }
+        },
+        {
+            "name": "sprite-02",
+            "position": {
+                "x": 99,
+                "y": 144,
+                "w": 39,
+                "h": 29
+            }
+        },
+        {
+            "name": "sprite-03",
+            "position": {
+                "x": 148,
+                "y": 144,
+                "w": 39,
+                "h": 29
+            }
+        }
+    ],
+    "loop": true,
+    "sourceSize": {"x": 0,"y": 0,"w": 210, "h": 105}
+}

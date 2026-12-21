@@ -1,0 +1,25 @@
+{
+    "name": "player_plasma",
+    "frames": [
+        {
+            "name": "sprite-00",
+            "position": {
+                "x": 4,
+                "y": 131,
+                "w": 3,
+                "h": 9
+            }
+        },
+        {
+            "name": "sprite-01",
+            "position": {
+                "x": 9,
+                "y": 131,
+                "w": 3,
+                "h": 9
+            }
+        }
+    ],
+    "loop": true,
+    "sourceSize": {"w": 32, "h": 32}
+}

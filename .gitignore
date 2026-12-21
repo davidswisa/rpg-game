@@ -1,0 +1,10 @@
+# test artifact
+__debug_bin
+
+# build artifact 
+go-game
+go-game.exe
+bin/
+web/go-game.wasm
+web/wasm_exec.js
+

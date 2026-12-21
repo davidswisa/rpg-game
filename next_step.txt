@@ -1,0 +1,19 @@
+A few quick housekeeping and future-proof notes worth keeping in mind before you commit or ship the game:
+
+Unused Assets & vendor in Git
+
+Folders like a-platformer-in-the-forest, rpg, trees.png, Wpn2.png, enemy-big.bmp, and ships_void.png aren't referenced by the space shooter. Removing unused art (and optionally dropping the committed vendor directory in favor of standard Go module downloads) will shrink the repo considerably.
+Similarly, default.env and unit.env are currently empty placeholders.
+Global State (world / gameState Struct)
+
+Package-level globals (elements, delta, score, currentWave, bulletPool, enemies) keep the code super approachable right now, which fits a small arcade project well. If you expand into multiple scenes (Title Screen, Shop, Boss Levels), grouping those into a single Game struct will make state transitions and parallel tests much cleaner.
+Distributing / Sharing the Game (embed)
+
+Right now, running go-game.exe expects to be launched from the repo root so relative paths like sprites/... and images/... resolve, plus SDL2.dll next to the .exe.
+Using Go's standard //go:embed sprites images with sdl.RWFromMem would pack all sprites and JSON files inside go-game.exe itself—meaning you could share the game as just go-game.exe + SDL2.dll anywhere!
+Delta Clamping on Window Drag
+
+On Windows, dragging the window title bar pauses the message loop briefly, which can cause a single huge delta spike on release. Capping if delta > 3.0 { delta = 3.0 } in main.go prevents entities from teleporting if the window is dragged mid-wave.
+Pure-Go Engines if You Build Larger Games
+
+go-sdl2 is great for learning low-level game loops and C bindings, though CGO makes cross-compiling to WebAssembly (browser play) or mobile harder. If you ever want to publish a Go pixel game to itch.io / WebGL with GOOS=js GOARCH=wasm, check out Ebitengine—your ECS, collision, synth audio, and sprite-sheet architecture here translates to it almost 1-to-1.
