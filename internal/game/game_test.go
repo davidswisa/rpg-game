@@ -62,6 +62,27 @@ func TestBossDefeatTriggersVictory(t *testing.T) {
 	}
 }
 
+func TestChestSwordOpenAndLootDrop(t *testing.T) {
+	g := New()
+	tx, ty := g.OverworldMap.SpawnTX+1, g.OverworldMap.SpawnTY
+	g.ActiveMap.Props = []world.MapProp{
+		{TX: tx, TY: ty, Kind: world.PropChest, Gold: 40, Potion: true},
+	}
+	g.Player.Facing = core.DirRight
+	if !g.Player.StartSlash() {
+		t.Fatalf("expected hero slash to start")
+	}
+	g.breakAdjacentPotsWithSword()
+
+	chest := &g.ActiveMap.Props[0]
+	if !chest.Opened || chest.OpenedAtTick <= 0 {
+		t.Fatalf("expected sword swing to open chest and start animation, opened=%v tick=%d", chest.Opened, chest.OpenedAtTick)
+	}
+	if len(g.Drops) != 2 {
+		t.Fatalf("expected gold and potion drops from chest, got %d drops", len(g.Drops))
+	}
+}
+
 func blitSubRect(dst *image.RGBA, sheet image.Image, src image.Rectangle, dstX, dstY, dstW, dstH, tr, tg, tb, ta float64) {
 	w := int(math.Round(dstW))
 	h := int(math.Round(dstH))

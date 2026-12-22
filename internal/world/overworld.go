@@ -97,8 +97,8 @@ func BuildOverworldMap() *TileMap {
 
 	m.Props = []MapProp{
 		{TX: 8, TY: 4, Kind: PropShrine, Message: "HEALING SHRINE: HP & MANA RESTORED!"},
-		{TX: 3, TY: 5, Kind: PropPot, Potion: true},
-		{TX: 6, TY: 5, Kind: PropPot, Gold: 15},
+		{TX: 3, TY: 5, Kind: PropChest, Potion: true},
+		{TX: 6, TY: 5, Kind: PropChest, Gold: 15},
 		{TX: 13, TY: 6, Kind: PropChest, Gold: 40, Potion: true},
 		{TX: 22, TY: 4, Kind: PropTorch},
 		{TX: 24, TY: 4, Kind: PropTorch},

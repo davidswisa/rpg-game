@@ -61,8 +61,8 @@ func BuildDungeonMap() *TileMap {
 		{TX: 18, TY: 14, Kind: PropTorch},
 		{TX: 23, TY: 14, Kind: PropTorch},
 		{TX: 12, TY: 2, Kind: PropChest, Gold: 100, Potion: true},
-		{TX: 9, TY: 15, Kind: PropPot, Potion: true},
-		{TX: 15, TY: 15, Kind: PropPot, Gold: 35},
+		{TX: 9, TY: 15, Kind: PropChest, Potion: true},
+		{TX: 14, TY: 15, Kind: PropChest, Gold: 35},
 		{TX: 5, TY: 13, Kind: PropShrine, Message: "ANCIENT FONT: VITALITY RESTORED!"},
 	}
 

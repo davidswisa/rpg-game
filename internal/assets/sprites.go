@@ -13,10 +13,12 @@ import (
 )
 
 const (
-	HeroSpritePath   = "images/rpg/hero_swordsman.png"
-	NPCBoySpritePath = "images/rpg/npc_boy.png"
-	GhostSpritePath  = "images/rpg/mon_ghost.png"
-	SlimeSpritePath  = "images/rpg/mon_slime.png"
+	HeroSpritePath     = "images/rpg/hero_swordsman.png"
+	NPCBoySpritePath   = "images/rpg/npc_boy.png"
+	GhostSpritePath    = "images/rpg/mon_ghost.png"
+	SlimeSpritePath    = "images/rpg/mon_slime.png"
+	GoldCoinSpritePath = "images/drops/Gold_coin_plain_128px_sprite_sheet.png"
+	ChestsSpritePath   = "images/drops/Chests.png"
 )
 
 type TilesetID int
@@ -33,6 +35,7 @@ const (
 	TilesetInsideA4
 	TilesetInsideB
 	TilesetInsideC
+	TilesetChests
 	TilesetCount
 )
 
@@ -60,6 +63,8 @@ func TilesetPath(id TilesetID) string {
 		return "images/tilesets/PixelFantasy_Inside_B.png"
 	case TilesetInsideC:
 		return "images/tilesets/PixelFantasy_Inside_C.png"
+	case TilesetChests:
+		return ChestsSpritePath
 	default:
 		return ""
 	}
@@ -72,6 +77,7 @@ type SpriteSheets struct {
 	NPCBoy   *ebiten.Image
 	Ghost    *ebiten.Image
 	Slime    *ebiten.Image
+	GoldCoin *ebiten.Image
 	Dead     *ebiten.Image
 }
 
@@ -118,6 +124,10 @@ func Load(fsys fs.FS) error {
 	if err != nil {
 		return err
 	}
+	goldCoinImg, err := DecodePNG(fsys, GoldCoinSpritePath)
+	if err != nil {
+		return err
+	}
 	deadImg, err := DecodePNG(fsys, "images/rpg/dead.png")
 	if err != nil {
 		return err
@@ -128,6 +138,7 @@ func Load(fsys fs.FS) error {
 	loaded.NPCBoy = ebiten.NewImageFromImage(npcBoyImg)
 	loaded.Ghost = ebiten.NewImageFromImage(ghostImg)
 	loaded.Slime = ebiten.NewImageFromImage(slimeImg)
+	loaded.GoldCoin = ebiten.NewImageFromImage(goldCoinImg)
 	loaded.Dead = ebiten.NewImageFromImage(deadImg)
 	Sheets = loaded
 	return nil

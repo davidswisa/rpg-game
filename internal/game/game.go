@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	ebitvector "github.com/hajimehoshi/ebiten/v2/vector"
 
+	"go-game/internal/assets"
 	"go-game/internal/audio"
 	"go-game/internal/core"
 	"go-game/internal/enemy"
@@ -153,6 +154,25 @@ func (g *Game) interact() {
 			return
 		}
 	}
+
+	reachPos := core.Vector{
+		X: g.Player.Pos.X + dir.X*float64(core.TilePixels)*0.6,
+		Y: g.Player.Pos.Y + dir.Y*float64(core.TilePixels)*0.6,
+	}
+	for i := range g.ActiveMap.Props {
+		p := &g.ActiveMap.Props[i]
+		if p.Kind == world.PropTorch {
+			continue
+		}
+		pCenter := core.Vector{
+			X: float64(p.TX*core.TilePixels) + core.TilePixels/2.0,
+			Y: float64(p.TY*core.TilePixels) + core.TilePixels/2.0,
+		}
+		if reachPos.DistanceTo(pCenter) <= core.TilePixels*0.95 {
+			g.activateProp(p)
+			return
+		}
+	}
 }
 
 func (g *Game) activateProp(p *world.MapProp) {
@@ -168,37 +188,32 @@ func (g *Game) activateProp(p *world.MapProp) {
 		g.SpawnFloatingText(g.Player.Pos, "FULL RESTORE!", 110, 245, 190)
 		audio.PlaySFX(audio.SfxLevelUp)
 
-	case world.PropChest:
+	case world.PropChest, world.PropPot:
 		if p.Opened {
-			g.ShowBanner("", "THE CHEST IS EMPTY.")
+			if p.Kind == world.PropChest {
+				g.ShowBanner("", "THE CHEST IS EMPTY.")
+			}
 			return
 		}
 		p.Opened = true
-		audio.PlaySFX(audio.SfxChestOpen)
-		msg := "OPENED CHEST:"
-		if p.Gold > 0 {
-			g.Player.Gold += p.Gold
-			msg += fmt.Sprintf(" +%d GOLD", p.Gold)
-		}
-		if p.Potion {
-			g.Player.Potions++
-			msg += " +1 POTION"
-		}
-		g.ShowBanner("", msg)
-		g.SpawnFloatingText(propWorld, msg, 255, 225, 85)
-
-	case world.PropPot:
-		if p.Opened {
-			return
-		}
-		p.Opened = true
-		audio.PlaySFX(audio.SfxMonsterHit)
-		if p.Potion {
-			g.Drops = append(g.Drops, core.LootDrop{Pos: propWorld, Kind: core.LootPotion, Amount: 1})
-		} else if p.Gold > 0 {
-			g.Drops = append(g.Drops, core.LootDrop{Pos: propWorld, Kind: core.LootGold, Amount: p.Gold})
+		if g.AnimTick > 0 {
+			p.OpenedAtTick = g.AnimTick
 		} else {
-			g.Drops = append(g.Drops, core.LootDrop{Pos: propWorld, Kind: core.LootHeart, Amount: 20})
+			p.OpenedAtTick = 1
+		}
+		audio.PlaySFX(audio.SfxChestOpen)
+		switch {
+		case p.Gold > 0 && p.Potion:
+			g.Drops = append(g.Drops,
+				core.LootDrop{Pos: core.Vector{X: propWorld.X - 10, Y: propWorld.Y + 4}, Kind: core.LootGold, Amount: p.Gold},
+				core.LootDrop{Pos: core.Vector{X: propWorld.X + 10, Y: propWorld.Y + 4}, Kind: core.LootPotion, Amount: 1},
+			)
+		case p.Gold > 0:
+			g.Drops = append(g.Drops, core.LootDrop{Pos: core.Vector{X: propWorld.X, Y: propWorld.Y + 4}, Kind: core.LootGold, Amount: p.Gold})
+		case p.Potion:
+			g.Drops = append(g.Drops, core.LootDrop{Pos: core.Vector{X: propWorld.X, Y: propWorld.Y + 4}, Kind: core.LootPotion, Amount: 1})
+		default:
+			g.Drops = append(g.Drops, core.LootDrop{Pos: core.Vector{X: propWorld.X, Y: propWorld.Y + 4}, Kind: core.LootHeart, Amount: 20})
 		}
 	}
 }
@@ -362,7 +377,7 @@ func (g *Game) breakAdjacentPotsWithSword() {
 	}
 	for i := range g.ActiveMap.Props {
 		prop := &g.ActiveMap.Props[i]
-		if prop.Kind == world.PropPot && !prop.Opened {
+		if (prop.Kind == world.PropChest || prop.Kind == world.PropPot) && !prop.Opened {
 			pBox := core.AABB{
 				X: float64(prop.TX * core.TilePixels),
 				Y: float64(prop.TY * core.TilePixels),
@@ -509,8 +524,19 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		sy := float32(d.Pos.Y - g.CamY + math.Sin(d.Bob)*3.0)
 		switch d.Kind {
 		case core.LootGold:
-			ebitvector.DrawFilledCircle(screen, sx, sy, 7, color.NRGBA{R: 255, G: 210, B: 50, A: 255}, false)
-			ebitvector.StrokeCircle(screen, sx, sy, 7, 1.5, color.NRGBA{R: 165, G: 110, B: 20, A: 255}, false)
+			coinSize := float64(core.CoinCellSize) * core.CoinSpriteScale
+			frame := int(d.Bob*1.8) % core.CoinFrames
+			assets.DrawSizedCell(
+				screen,
+				assets.Sheets.GoldCoin,
+				core.CoinCellSize,
+				frame, 0,
+				float64(sx)-coinSize/2.0,
+				float64(sy)-coinSize/2.0,
+				core.CoinSpriteScale,
+				false,
+				1, 1, 1, 1,
+			)
 		case core.LootHeart:
 			ebitvector.DrawFilledCircle(screen, sx, sy, 7, color.NRGBA{R: 240, G: 65, B: 90, A: 255}, false)
 			ebitvector.DrawFilledCircle(screen, sx-2, sy-2, 2.5, color.NRGBA{R: 255, G: 190, B: 200, A: 255}, false)

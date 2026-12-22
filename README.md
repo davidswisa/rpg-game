@@ -41,7 +41,7 @@ make test
   - **Oakvale Village & Eastern Wilds:** Cottages, villagers with quest hints, healing shrine, river bridge, treasure chests, slimes, dusk bats, skeletons, and ancient stone ruins.
   - **The Shadow Crypt (Dungeon):** Descend the stone stairs into torch-lit chambers guarded by wall-phasing wraiths, skeletons, and the **Dread Necromancer** boss (fires 3-orb dark magic barrages).
 - **Real-Time Combat & Progression:** Directional sword arc slashes with knockback, ranged firebolts, loot drops (gold, hearts, potions), XP leveling, and automatic stat growth.
-- **Self-Contained Pure Go (`//go:embed`):** Embeds the native 48×48 `PixelFantasy` Outside & Inside tilesets (`images/tilesets/`), the 96×96 directional hero, village boy, slime, and wraith sprite sheets (`images/rpg/hero_swordsman.png`, `images/rpg/npc_boy.png`, `images/rpg/mon_slime.png`, `images/rpg/mon_ghost.png`), and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
+- **Self-Contained Pure Go (`//go:embed`):** Embeds the native 48×48 `PixelFantasy` Outside & Inside tilesets (`images/tilesets/`), the 96×96 directional hero, village boy, slime, and wraith sprite sheets (`images/rpg/hero_swordsman.png`, `images/rpg/npc_boy.png`, `images/rpg/mon_slime.png`, `images/rpg/mon_ghost.png`), the animated chest and spinning gold coin sheets (`images/drops/Chests.png`, `images/drops/Gold_coin_plain_128px_sprite_sheet.png`), and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
 
 ## Project Structure
 

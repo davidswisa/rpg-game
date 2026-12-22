@@ -12,6 +12,15 @@ const (
 	TilePixels      = SrcTileSize * TileScale // 48x48 screen pixels per tile
 	HeroCellSize    = 96
 	HeroSpriteScale = 2.0 / 3.0 // 64x64 screen pixels per hero cell
+	CoinCellSize    = 132
+	CoinFrames      = 10
+	CoinSpriteScale = 24.0 / float64(CoinCellSize)
+	ChestCellW      = 48
+	ChestCellH      = 32
+	ChestCols       = 5
+	ChestOpenFrames = 10
+	ChestFrameTicks = 5
+	ChestStyleRows  = 8
 )
 
 type Vector struct {

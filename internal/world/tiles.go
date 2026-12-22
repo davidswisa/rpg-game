@@ -49,12 +49,29 @@ const (
 )
 
 type MapProp struct {
-	TX, TY  int
-	Kind    PropKind
-	Opened  bool
-	Gold    int
-	Potion  bool
-	Message string
+	TX, TY       int
+	Kind         PropKind
+	Opened       bool
+	OpenedAtTick int
+	Gold         int
+	Potion       bool
+	Message      string
+}
+
+func (p *MapProp) ChestFrame(baseRow, animTick int) (col, row int) {
+	if !p.Opened {
+		return 0, baseRow
+	}
+	frameIdx := core.ChestOpenFrames - 1
+	if p.OpenedAtTick > 0 {
+		elapsed := animTick - p.OpenedAtTick
+		if elapsed >= 0 && elapsed < core.ChestOpenFrames*core.ChestFrameTicks {
+			frameIdx = elapsed / core.ChestFrameTicks
+		}
+	}
+	col = frameIdx % core.ChestCols
+	row = baseRow + frameIdx/core.ChestCols
+	return col, row
 }
 
 type TileMap struct {
@@ -111,7 +128,7 @@ func (m *TileMap) IsBlockedTile(tx, ty int) bool {
 		return true
 	}
 	if p := m.PropAt(tx, ty); p != nil {
-		if p.Kind == PropPot && p.Opened {
+		if (p.Kind == PropChest || p.Kind == PropPot) && p.Opened {
 			return false
 		}
 		return true
@@ -355,18 +372,23 @@ func (m *TileMap) EmitSprites(startTX, endTX, startTY, endTY, animTick int, emit
 		dy := float64(p.TY * core.TilePixels)
 
 		switch p.Kind {
-		case PropChest:
-			row := 13
-			if p.Opened {
-				row = 14
+		case PropChest, PropPot:
+			baseRow := 0
+			if p.Kind == PropChest {
+				switch m.Zone {
+				case core.ZoneDungeon:
+					baseRow = 6
+				case core.ZoneCave:
+					baseRow = 4
+				default:
+					if p.Gold >= 60 {
+						baseRow = 2
+					}
+				}
 			}
-			emitCell(assets.TilesetInsideB, 2, row, dx, dy)
-		case PropPot:
-			row := 13
-			if p.Opened {
-				row = 14
-			}
-			emitCell(assets.TilesetInsideB, 4, row, dx, dy)
+			col, row := p.ChestFrame(baseRow, animTick)
+			src := image.Rect(col*core.ChestCellW, row*core.ChestCellH, (col+1)*core.ChestCellW, (row+1)*core.ChestCellH)
+			emit(assets.TilesetChests, src, dx, dy-4, float64(core.ChestCellW)*1.5, float64(core.ChestCellH)*1.5, 1, 1, 1, 1)
 		case PropTorch:
 			src := image.Rect(8*core.TilePixels, 4*core.TilePixels, 9*core.TilePixels, 6*core.TilePixels)
 			emit(assets.TilesetInsideC, src, dx, dy+core.TilePixels-60, core.TilePixels, 60, flicker, flicker*0.97, flicker*0.9, 1)

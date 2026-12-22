@@ -58,3 +58,34 @@ func TestWorldMapsAndCollision(t *testing.T) {
 		t.Fatalf("expected solid cave wall border to block westward movement, before=%v after=%v", caveBeforeX, caveHero.Pos.X)
 	}
 }
+
+func TestChestOpeningAnimationFrames(t *testing.T) {
+	chest := MapProp{TX: 13, TY: 6, Kind: PropChest, Gold: 40}
+	baseRow := 2
+
+	for _, tick := range []int{0, 7, 25, 120} {
+		col, row := chest.ChestFrame(baseRow, tick)
+		if col != 0 || row != baseRow {
+			t.Fatalf("closed chest at tick %d: expected (0,%d), got (%d,%d)", tick, baseRow, col, row)
+		}
+	}
+
+	chest.Opened = true
+	chest.OpenedAtTick = 10
+	for frame := 0; frame < core.ChestOpenFrames; frame++ {
+		tick := chest.OpenedAtTick + frame*core.ChestFrameTicks
+		col, row := chest.ChestFrame(baseRow, tick)
+		wantCol := frame % core.ChestCols
+		wantRow := baseRow + frame/core.ChestCols
+		if col != wantCol || row != wantRow {
+			t.Fatalf("opening frame %d (tick %d): expected (%d,%d), got (%d,%d)", frame, tick, wantCol, wantRow, col, row)
+		}
+	}
+
+	for _, lateTick := range []int{10 + core.ChestOpenFrames*core.ChestFrameTicks, 500} {
+		col, row := chest.ChestFrame(baseRow, lateTick)
+		if col != core.ChestCols-1 || row != baseRow+1 {
+			t.Fatalf("finished chest at tick %d: expected (%d,%d), got (%d,%d)", lateTick, core.ChestCols-1, baseRow+1, col, row)
+		}
+	}
+}

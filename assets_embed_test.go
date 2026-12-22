@@ -13,6 +13,7 @@ func TestEmbeddedRPGAssetsDecode(t *testing.T) {
 		assets.NPCBoySpritePath,
 		assets.GhostSpritePath,
 		assets.SlimeSpritePath,
+		assets.GoldCoinSpritePath,
 		"images/rpg/dead.png",
 	}
 	for id := assets.TilesetID(0); id < assets.TilesetCount; id++ {
