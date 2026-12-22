@@ -10,8 +10,8 @@ const (
 	SrcTileSize     = 16
 	TileScale       = 3
 	TilePixels      = SrcTileSize * TileScale // 48x48 screen pixels per tile
-	HeroCellSize    = 32
-	HeroSpriteScale = 2.0
+	HeroCellSize    = 96
+	HeroSpriteScale = 2.0 / 3.0 // 64x64 screen pixels per hero cell
 )
 
 type Vector struct {

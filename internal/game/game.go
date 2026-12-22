@@ -122,6 +122,7 @@ func (g *Game) interact() {
 	for i := range g.ActiveMap.NPCs {
 		n := &g.ActiveMap.NPCs[i]
 		if g.Player.Pos.DistanceTo(n.WorldPos()) <= core.TilePixels*1.45 {
+			n.FaceToward(g.Player.Pos)
 			g.ShowBanner(n.Name, n.NextDialogue())
 			audio.PlaySFX(audio.SfxTalk)
 			return

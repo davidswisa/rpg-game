@@ -12,12 +12,63 @@ import (
 	"go-game/internal/core"
 )
 
+const (
+	HeroSpritePath   = "images/rpg/hero_swordsman.png"
+	NPCBoySpritePath = "images/rpg/npc_boy.png"
+)
+
+type TilesetID int
+
+const (
+	TilesetOutsideA1 TilesetID = iota
+	TilesetOutsideA2
+	TilesetOutsideA3
+	TilesetOutsideA4
+	TilesetOutsideB
+	TilesetOutsideC
+	TilesetOutsideDTrees
+	TilesetInsideA2
+	TilesetInsideA4
+	TilesetInsideB
+	TilesetInsideC
+	TilesetCount
+)
+
+func TilesetPath(id TilesetID) string {
+	switch id {
+	case TilesetOutsideA1:
+		return "images/tilesets/PixelFantasy_Outside_A1.png"
+	case TilesetOutsideA2:
+		return "images/tilesets/PixelFantasy_Outside_A2.png"
+	case TilesetOutsideA3:
+		return "images/tilesets/PixelFantasy_Outside_A3.png"
+	case TilesetOutsideA4:
+		return "images/tilesets/PixelFantasy_Outside_A4.png"
+	case TilesetOutsideB:
+		return "images/tilesets/PixelFantasy_Outside_B.png"
+	case TilesetOutsideC:
+		return "images/tilesets/PixelFantasy_Outside_C.png"
+	case TilesetOutsideDTrees:
+		return "images/tilesets/PixelFantasy_Outside_D-Trees.png"
+	case TilesetInsideA2:
+		return "images/tilesets/PixelFantasy_Inside_A2.png"
+	case TilesetInsideA4:
+		return "images/tilesets/PixelFantasy_Inside_A4.png"
+	case TilesetInsideB:
+		return "images/tilesets/PixelFantasy_Inside_B.png"
+	case TilesetInsideC:
+		return "images/tilesets/PixelFantasy_Inside_C.png"
+	default:
+		return ""
+	}
+}
+
 type SpriteSheets struct {
-	Tiles *ebiten.Image
-	Chars *ebiten.Image
-	Hero  *ebiten.Image
-	Props *ebiten.Image
-	Dead  *ebiten.Image
+	Tilesets [TilesetCount]*ebiten.Image
+	Chars    *ebiten.Image
+	Hero     *ebiten.Image
+	NPCBoy   *ebiten.Image
+	Dead     *ebiten.Image
 }
 
 var Sheets SpriteSheets
@@ -35,19 +86,23 @@ func DecodePNG(fsys fs.FS, path string) (image.Image, error) {
 }
 
 func Load(fsys fs.FS) error {
-	tilesImg, err := DecodePNG(fsys, "images/rpg/basictiles.png")
-	if err != nil {
-		return err
+	var loaded SpriteSheets
+	for id := TilesetID(0); id < TilesetCount; id++ {
+		img, err := DecodePNG(fsys, TilesetPath(id))
+		if err != nil {
+			return err
+		}
+		loaded.Tilesets[id] = ebiten.NewImageFromImage(img)
 	}
 	charsImg, err := DecodePNG(fsys, "images/rpg/characters.png")
 	if err != nil {
 		return err
 	}
-	heroImg, err := DecodePNG(fsys, "images/a-platformer-in-the-forest/characters.png")
+	heroImg, err := DecodePNG(fsys, HeroSpritePath)
 	if err != nil {
 		return err
 	}
-	propsImg, err := DecodePNG(fsys, "images/rpg/things.png")
+	npcBoyImg, err := DecodePNG(fsys, NPCBoySpritePath)
 	if err != nil {
 		return err
 	}
@@ -56,13 +111,11 @@ func Load(fsys fs.FS) error {
 		return err
 	}
 
-	Sheets = SpriteSheets{
-		Tiles: ebiten.NewImageFromImage(tilesImg),
-		Chars: ebiten.NewImageFromImage(charsImg),
-		Hero:  ebiten.NewImageFromImage(heroImg),
-		Props: ebiten.NewImageFromImage(propsImg),
-		Dead:  ebiten.NewImageFromImage(deadImg),
-	}
+	loaded.Chars = ebiten.NewImageFromImage(charsImg)
+	loaded.Hero = ebiten.NewImageFromImage(heroImg)
+	loaded.NPCBoy = ebiten.NewImageFromImage(npcBoyImg)
+	loaded.Dead = ebiten.NewImageFromImage(deadImg)
+	Sheets = loaded
 	return nil
 }
 
@@ -95,7 +148,11 @@ func DrawSizedCell(screen, sheet *ebiten.Image, cellSize, col, row int, screenX,
 	if r != 1 || g != 1 || b != 1 || a != 1 {
 		op.ColorScale.Scale(r, g, b, a)
 	}
-	op.Filter = ebiten.FilterNearest
+	if scale < 1.0 {
+		op.Filter = ebiten.FilterLinear
+	} else {
+		op.Filter = ebiten.FilterNearest
+	}
 	screen.DrawImage(sub, &op)
 }
 
@@ -105,4 +162,26 @@ func DrawCell(screen, sheet *ebiten.Image, col, row int, screenX, screenY, scale
 
 func DrawCellTinted(screen, sheet *ebiten.Image, col, row int, screenX, screenY, scale float64, r, g, b, a float32) {
 	DrawSizedCell(screen, sheet, core.SrcTileSize, col, row, screenX, screenY, scale, false, r, g, b, a)
+}
+
+func DrawSubRect(screen, sheet *ebiten.Image, src image.Rectangle, dstX, dstY, dstW, dstH float64, r, g, b, a float32) {
+	if sheet == nil || src.Empty() {
+		return
+	}
+	sub := sheet.SubImage(src).(*ebiten.Image)
+	scaleX := dstW / float64(src.Dx())
+	scaleY := dstH / float64(src.Dy())
+
+	var op ebiten.DrawImageOptions
+	op.GeoM.Scale(scaleX, scaleY)
+	op.GeoM.Translate(dstX, dstY)
+	if r != 1 || g != 1 || b != 1 || a != 1 {
+		op.ColorScale.Scale(r, g, b, a)
+	}
+	if scaleX < 0.999 || scaleY < 0.999 {
+		op.Filter = ebiten.FilterLinear
+	} else {
+		op.Filter = ebiten.FilterNearest
+	}
+	screen.DrawImage(sub, &op)
 }

@@ -268,59 +268,30 @@ func (h *Hero) TickTimers() {
 	}
 }
 
-func (h *Hero) SpriteRow() int {
-	switch {
-	case h.Level >= 3:
-		return 2
-	case h.Level == 2:
-		return 1
-	default:
-		return 0
+func (h *Hero) SpriteFrame() (col, row int, offsetX, offsetY float64) {
+	row = int(h.Facing)
+	if h.SlashTimer > 0 {
+		if h.SlashTimer > SwordDurationTick-5 {
+			col = 0
+		} else {
+			col = 2
+			dir := h.Facing.UnitVector()
+			offsetX = dir.X * 4.0
+			offsetY = dir.Y * 4.0
+		}
+		return col, row, offsetX, offsetY
 	}
-}
 
-func (h *Hero) SpriteFrame() (col, row int, flipX bool, bobY float64) {
-	row = h.SpriteRow()
-	switch h.Facing {
-	case core.DirLeft, core.DirRight:
-		flipX = h.Facing == core.DirLeft
-		if h.SlashTimer > 0 {
-			if h.SlashTimer > SwordDurationTick-4 {
-				col = 8
-			} else {
-				col = 9
-			}
-		} else if h.Moving {
-			cycle := [4]int{0, 1, 2, 3}
-			col = cycle[(h.WalkTick/6)%4]
-		} else {
-			col = 10
-			if h.IdleTick%180 >= 172 {
-				col = 11
-			}
-		}
-	case core.DirUp:
-		if h.SlashTimer > 0 {
-			col = 16
-		} else if h.Moving {
-			cycle := [4]int{14, 15, 16, 17}
-			col = cycle[(h.WalkTick/6)%4]
-		} else {
-			col = 15
-		}
-	default:
-		if h.SlashTimer > 0 {
-			col = 22
-		} else if h.Moving {
-			col = 13
-			if (h.WalkTick/6)%2 == 1 {
-				bobY = -core.HeroSpriteScale
-			}
-		} else {
-			col = 13
+	if h.Moving {
+		cycle := [4]int{0, 1, 2, 1}
+		col = cycle[(h.WalkTick/7)%4]
+	} else {
+		col = 1
+		if (h.IdleTick/45)%2 == 1 {
+			offsetY = -1.0
 		}
 	}
-	return col, row, flipX, bobY
+	return col, row, offsetX, offsetY
 }
 
 func (h *Hero) Draw(screen *ebiten.Image, camX, camY float64) {
@@ -329,15 +300,15 @@ func (h *Hero) Draw(screen *ebiten.Image, camX, camY float64) {
 		return
 	}
 
-	col, row, flipX, bobY := h.SpriteFrame()
+	col, row, offsetX, offsetY := h.SpriteFrame()
 	drawSize := float64(core.HeroCellSize) * core.HeroSpriteScale
-	sx := h.Pos.X - drawSize/2.0 - camX
-	sy := h.Pos.Y + core.TilePixels/2.0 - drawSize - camY + bobY
+	sx := h.Pos.X - drawSize/2.0 - camX + offsetX
+	sy := h.Pos.Y + core.TilePixels/2.0 - drawSize - camY + offsetY
 
 	if h.InvulnTimer > 0 && (h.InvulnTimer/4)%2 == 1 {
-		assets.DrawSizedCell(screen, assets.Sheets.Hero, core.HeroCellSize, col, row, sx, sy, core.HeroSpriteScale, flipX, 1.8, 0.6, 0.6, 0.75)
+		assets.DrawSizedCell(screen, assets.Sheets.Hero, core.HeroCellSize, col, row, sx, sy, core.HeroSpriteScale, false, 1.8, 0.6, 0.6, 0.75)
 	} else {
-		assets.DrawSizedCell(screen, assets.Sheets.Hero, core.HeroCellSize, col, row, sx, sy, core.HeroSpriteScale, flipX, 1, 1, 1, 1)
+		assets.DrawSizedCell(screen, assets.Sheets.Hero, core.HeroCellSize, col, row, sx, sy, core.HeroSpriteScale, false, 1, 1, 1, 1)
 	}
 
 	if h.SlashTimer > 0 {

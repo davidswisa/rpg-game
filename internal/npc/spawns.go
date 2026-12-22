@@ -24,5 +24,15 @@ func SpawnOverworldNPCs() []NPC {
 				"PRESS H ANYTIME TO DRINK A HEALING POTION.",
 			},
 		},
+		{
+			TX: 5, TY: 9,
+			Sheet: SheetNPCBoy, Facing: core.DirDown,
+			Name: "VILLAGE BOY",
+			Dialogues: []string{
+				"WHOA, COOL SWORD! ARE YOU GOING BEYOND THE RIVER?",
+				"I SAW CREEPY STONE RUINS IN THE NORTH-EAST WOODS!",
+				"CHECK BEHIND THE TREES EAST FOR HIDDEN TREASURE CHESTS!",
+			},
+		},
 	}
 }

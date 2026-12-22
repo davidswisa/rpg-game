@@ -41,7 +41,7 @@ make test
   - **Oakvale Village & Eastern Wilds:** Cottages, villagers with quest hints, healing shrine, river bridge, treasure chests, slimes, dusk bats, skeletons, and ancient stone ruins.
   - **The Shadow Crypt (Dungeon):** Descend the stone stairs into torch-lit chambers guarded by wall-phasing wraiths, skeletons, and the **Dread Necromancer** boss (fires 3-orb dark magic barrages).
 - **Real-Time Combat & Progression:** Directional sword arc slashes with knockback, ranged firebolts, loot drops (gold, hearts, potions), XP leveling, and automatic stat growth.
-- **Self-Contained Pure Go (`//go:embed`):** Embeds the 32×32 forest hero sprite sheet (`images/a-platformer-in-the-forest/characters.png`, evolving appearance at Lv 1, Lv 2, and Lv 3+) alongside the 16×16 RPG tilesets (`images/rpg/`), and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
+- **Self-Contained Pure Go (`//go:embed`):** Embeds the native 48×48 `PixelFantasy` Outside & Inside tilesets (`images/tilesets/`), the 96×96 directional hero and village boy sprite sheets (`images/rpg/hero_swordsman.png`, `images/rpg/npc_boy.png`), and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
 
 ## Project Structure
 

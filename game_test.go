@@ -21,11 +21,13 @@ import (
 
 func TestEmbeddedRPGAssetsDecode(t *testing.T) {
 	paths := []string{
-		"images/rpg/basictiles.png",
 		"images/rpg/characters.png",
-		"images/a-platformer-in-the-forest/characters.png",
-		"images/rpg/things.png",
+		assets.HeroSpritePath,
+		assets.NPCBoySpritePath,
 		"images/rpg/dead.png",
+	}
+	for id := assets.TilesetID(0); id < assets.TilesetCount; id++ {
+		paths = append(paths, assets.TilesetPath(id))
 	}
 	for _, p := range paths {
 		img, err := assets.DecodePNG(embeddedRPGAssets, p)
@@ -39,13 +41,16 @@ func TestEmbeddedRPGAssetsDecode(t *testing.T) {
 }
 
 func TestHeroSpriteFramesAndLevelProgression(t *testing.T) {
-	heroImg, err := assets.DecodePNG(embeddedRPGAssets, "images/a-platformer-in-the-forest/characters.png")
+	heroImg, err := assets.DecodePNG(embeddedRPGAssets, assets.HeroSpritePath)
 	if err != nil {
 		t.Fatalf("failed decoding hero sprite sheet: %v", err)
 	}
 	bounds := heroImg.Bounds()
 	cols := bounds.Dx() / core.HeroCellSize
 	rows := bounds.Dy() / core.HeroCellSize
+	if cols != 3 || rows != 4 {
+		t.Fatalf("expected 3x4 hero sheet of %dx%d cells, got %dx%d", core.HeroCellSize, core.HeroCellSize, cols, rows)
+	}
 
 	assertNonEmptyCell := func(col, row int) {
 		t.Helper()
@@ -63,32 +68,27 @@ func TestHeroSpriteFramesAndLevelProgression(t *testing.T) {
 	}
 
 	h := player.NewHero(6, 7)
-	if _, row, _, _ := h.SpriteFrame(); row != 0 {
-		t.Fatalf("expected level 1 hero row=0, got %d", row)
-	}
-
 	h.GainXP(h.NextXP)
-	if h.Level != 2 || h.SpriteRow() != 1 {
-		t.Fatalf("expected level 2 hero row=1, got level=%d row=%d", h.Level, h.SpriteRow())
+	if h.Level != 2 {
+		t.Fatalf("expected level 2 hero, got level=%d", h.Level)
 	}
-
 	h.GainXP(h.NextXP)
-	if h.Level != 3 || h.SpriteRow() != 2 {
-		t.Fatalf("expected level 3 hero row=2, got level=%d row=%d", h.Level, h.SpriteRow())
+	if h.Level != 3 {
+		t.Fatalf("expected level 3 hero, got level=%d", h.Level)
 	}
 
 	for _, dir := range []core.Direction{core.DirDown, core.DirLeft, core.DirRight, core.DirUp} {
 		h.Facing = dir
 		h.Moving = false
 		h.SlashTimer = 0
-		col, row, flipX, _ := h.SpriteFrame()
-		if (dir == core.DirLeft) != flipX {
-			t.Fatalf("facing=%v: expected flipX=%v, got %v", dir, dir == core.DirLeft, flipX)
+		col, row, _, _ := h.SpriteFrame()
+		if row != int(dir) || col != 1 {
+			t.Fatalf("facing=%v idle: expected col=1 row=%d, got col=%d row=%d", dir, int(dir), col, row)
 		}
 		assertNonEmptyCell(col, row)
 
 		h.Moving = true
-		for step := 0; step < 24; step++ {
+		for step := 0; step < 28; step++ {
 			h.WalkTick = step
 			col, row, _, _ = h.SpriteFrame()
 			assertNonEmptyCell(col, row)
@@ -104,10 +104,31 @@ func TestHeroSpriteFramesAndLevelProgression(t *testing.T) {
 }
 
 func TestNPCDialogueCycling(t *testing.T) {
-	npcs := npc.SpawnOverworldNPCs()
-	if len(npcs) == 0 {
-		t.Fatalf("expected overworld NPCs to be spawned")
+	boyImg, err := assets.DecodePNG(embeddedRPGAssets, assets.NPCBoySpritePath)
+	if err != nil {
+		t.Fatalf("failed decoding npc boy sprite sheet: %v", err)
 	}
+	if boyImg.Bounds().Dx()/core.HeroCellSize != 3 || boyImg.Bounds().Dy()/core.HeroCellSize != 4 {
+		t.Fatalf("expected 3x4 npc boy sheet, got bounds %v", boyImg.Bounds())
+	}
+
+	npcs := npc.SpawnOverworldNPCs()
+	if len(npcs) < 3 {
+		t.Fatalf("expected at least 3 overworld NPCs including village boy, got %d", len(npcs))
+	}
+	foundBoy := false
+	for i := range npcs {
+		if npcs[i].Sheet == npc.SheetNPCBoy {
+			foundBoy = true
+			if npcs[i].NextDialogue() == "" {
+				t.Fatalf("expected non-empty dialogue for %s", npcs[i].Name)
+			}
+		}
+	}
+	if !foundBoy {
+		t.Fatalf("expected overworld NPCs to include village boy with SheetNPCBoy")
+	}
+
 	elder := &npcs[0]
 	first := elder.NextDialogue()
 	if first == "" {
@@ -251,18 +272,23 @@ func TestAudioSynthAndZoneMusic(t *testing.T) {
 	}
 }
 
-func blitCellScaled(dst *image.RGBA, sheet image.Image, cellSize, col, row int, dstX, dstY, scale, tr, tg, tb, ta float64) {
-	w := int(math.Round(float64(cellSize) * scale))
-	h := w
+func blitSubRect(dst *image.RGBA, sheet image.Image, src image.Rectangle, dstX, dstY, dstW, dstH, tr, tg, tb, ta float64) {
+	w := int(math.Round(dstW))
+	h := int(math.Round(dstH))
+	if w <= 0 || h <= 0 || src.Empty() {
+		return
+	}
 	bounds := dst.Bounds()
 	srcBounds := sheet.Bounds()
+	scaleX := dstW / float64(src.Dx())
+	scaleY := dstH / float64(src.Dy())
 
 	for dy := 0; dy < h; dy++ {
 		py := int(math.Round(dstY)) + dy
 		if py < bounds.Min.Y || py >= bounds.Max.Y {
 			continue
 		}
-		sy := row*cellSize + int(float64(dy)/scale)
+		sy := src.Min.Y + int(float64(dy)/scaleY)
 		if sy < srcBounds.Min.Y || sy >= srcBounds.Max.Y {
 			continue
 		}
@@ -271,7 +297,7 @@ func blitCellScaled(dst *image.RGBA, sheet image.Image, cellSize, col, row int, 
 			if px < bounds.Min.X || px >= bounds.Max.X {
 				continue
 			}
-			sx := col*cellSize + int(float64(dx)/scale)
+			sx := src.Min.X + int(float64(dx)/scaleX)
 			if sx < srcBounds.Min.X || sx >= srcBounds.Max.X {
 				continue
 			}
@@ -298,99 +324,58 @@ func blitCellScaled(dst *image.RGBA, sheet image.Image, cellSize, col, row int, 
 	}
 }
 
+func blitCellScaled(dst *image.RGBA, sheet image.Image, cellSize, col, row int, dstX, dstY, scale, tr, tg, tb, ta float64) {
+	src := image.Rect(col*cellSize, row*cellSize, (col+1)*cellSize, (row+1)*cellSize)
+	sz := float64(cellSize) * scale
+	blitSubRect(dst, sheet, src, dstX, dstY, sz, sz, tr, tg, tb, ta)
+}
+
 func renderMapPreviewImage(t *testing.T, m *world.TileMap, monsters []enemy.Monster) *image.RGBA {
 	t.Helper()
 
-	tilesImg, err := assets.DecodePNG(embeddedRPGAssets, "images/rpg/basictiles.png")
-	if err != nil {
-		t.Fatalf("decode tiles: %v", err)
-	}
-	propsImg, err := assets.DecodePNG(embeddedRPGAssets, "images/rpg/things.png")
-	if err != nil {
-		t.Fatalf("decode props: %v", err)
+	var tilesetImgs [assets.TilesetCount]image.Image
+	for id := assets.TilesetID(0); id < assets.TilesetCount; id++ {
+		img, err := assets.DecodePNG(embeddedRPGAssets, assets.TilesetPath(id))
+		if err != nil {
+			t.Fatalf("decode tileset %v: %v", id, err)
+		}
+		tilesetImgs[id] = img
 	}
 	charsImg, err := assets.DecodePNG(embeddedRPGAssets, "images/rpg/characters.png")
 	if err != nil {
 		t.Fatalf("decode chars: %v", err)
 	}
+	heroImg, err := assets.DecodePNG(embeddedRPGAssets, assets.HeroSpritePath)
+	if err != nil {
+		t.Fatalf("decode hero: %v", err)
+	}
+	npcBoyImg, err := assets.DecodePNG(embeddedRPGAssets, assets.NPCBoySpritePath)
+	if err != nil {
+		t.Fatalf("decode npc boy: %v", err)
+	}
 
 	canvas := image.NewRGBA(image.Rect(0, 0, m.Width*core.TilePixels, m.Height*core.TilePixels))
 
-	drawTile := func(sheet image.Image, col, row int, sx, sy float64) {
+	m.EmitSprites(0, m.Width-1, 0, m.Height-1, 0, func(sheet assets.TilesetID, src image.Rectangle, dstX, dstY, dstW, dstH float64, r, g, b, a float32) {
+		blitSubRect(canvas, tilesetImgs[sheet], src, dstX, dstY, dstW, dstH, float64(r), float64(g), float64(b), float64(a))
+	})
+
+	drawCharTile := func(sheet image.Image, col, row int, sx, sy float64) {
 		blitCellScaled(canvas, sheet, core.SrcTileSize, col, row, sx, sy, core.TileScale, 1, 1, 1, 1)
-	}
-
-	for ty := 0; ty < m.Height; ty++ {
-		for tx := 0; tx < m.Width; tx++ {
-			sx := float64(tx * core.TilePixels)
-			sy := float64(ty * core.TilePixels)
-			switch m.TileAt(tx, ty) {
-			case world.TileGrass:
-				drawTile(tilesImg, 0, 8, sx, sy)
-			case world.TileFlowers:
-				drawTile(tilesImg, 0, 8, sx, sy)
-				drawTile(tilesImg, 3, 11, sx, sy)
-			case world.TileDirt:
-				drawTile(tilesImg, 6, 1, sx, sy)
-			case world.TileStoneFloor:
-				drawTile(tilesImg, 1, 7, sx, sy)
-			case world.TileDarkFloor:
-				drawTile(tilesImg, 1, 6, sx, sy)
-			case world.TileWoodFloor:
-				drawTile(tilesImg, 3, 7, sx, sy)
-			case world.TileStoneWall:
-				drawTile(tilesImg, 0, 0, sx, sy)
-			case world.TileBrickWall:
-				drawTile(tilesImg, 3, 0, sx, sy)
-			case world.TileRedRoof:
-				drawTile(tilesImg, 4, 0, sx, sy)
-			case world.TileWater:
-				drawTile(tilesImg, 5, 1, sx, sy)
-			case world.TileTree:
-				drawTile(tilesImg, 0, 8, sx, sy)
-				drawTile(tilesImg, 4, 2, sx, sy)
-			case world.TileStairsDown:
-				drawTile(tilesImg, 1, 7, sx, sy)
-				drawTile(propsImg, 9, 2, sx, sy)
-			case world.TileStairsUp:
-				drawTile(tilesImg, 1, 6, sx, sy)
-				drawTile(propsImg, 10, 2, sx, sy)
-			case world.TileBridge:
-				drawTile(tilesImg, 5, 1, sx, sy)
-				drawTile(tilesImg, 3, 7, sx, sy)
-			}
-		}
-	}
-
-	for i := range m.Props {
-		p := &m.Props[i]
-		sx := float64(p.TX * core.TilePixels)
-		sy := float64(p.TY * core.TilePixels)
-		switch p.Kind {
-		case world.PropChest:
-			row := 0
-			if p.Opened {
-				row = 3
-			}
-			drawTile(propsImg, 0, row, sx, sy)
-		case world.PropPot:
-			row := 0
-			if p.Opened {
-				row = 3
-			}
-			drawTile(propsImg, 6, row, sx, sy)
-		case world.PropTorch:
-			drawTile(propsImg, 0, 4, sx, sy)
-		case world.PropShrine:
-			drawTile(tilesImg, 7, 3, sx, sy)
-		}
 	}
 
 	for i := range m.NPCs {
 		n := &m.NPCs[i]
+		if n.Sheet == npc.SheetNPCBoy {
+			drawSize := float64(core.HeroCellSize) * core.HeroSpriteScale
+			sx := float64(n.TX*core.TilePixels) + core.TilePixels/2.0 - drawSize/2.0
+			sy := float64(n.TY*core.TilePixels) + core.TilePixels - drawSize
+			blitCellScaled(canvas, npcBoyImg, core.HeroCellSize, 1, int(n.Facing), sx, sy, core.HeroSpriteScale, 1, 1, 1, 1)
+			continue
+		}
 		sx := float64(n.TX * core.TilePixels)
 		sy := float64(n.TY * core.TilePixels)
-		drawTile(charsImg, n.SpriteCol, n.SpriteRow+int(n.Facing), sx, sy)
+		drawCharTile(charsImg, n.SpriteCol, n.SpriteRow+int(n.Facing), sx, sy)
 	}
 
 	for i := range monsters {
@@ -411,6 +396,16 @@ func renderMapPreviewImage(t *testing.T, m *world.TileMap, monsters []enemy.Mons
 		}
 		blitCellScaled(canvas, charsImg, core.SrcTileSize, col, row, sx, sy, mon.Scale, tr, tg, tb, ta)
 	}
+
+	h := player.NewHero(m.SpawnTX, m.SpawnTY)
+	if m.Zone == core.ZoneDungeon {
+		h.Facing = core.DirRight
+	}
+	hCol, hRow, offX, offY := h.SpriteFrame()
+	drawSize := float64(core.HeroCellSize) * core.HeroSpriteScale
+	hx := h.Pos.X - drawSize/2.0 + offX
+	hy := h.Pos.Y + core.TilePixels/2.0 - drawSize + offY
+	blitCellScaled(canvas, heroImg, core.HeroCellSize, hCol, hRow, hx, hy, core.HeroSpriteScale, 1, 1, 1, 1)
 
 	return canvas
 }
