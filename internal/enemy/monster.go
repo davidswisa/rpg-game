@@ -74,7 +74,8 @@ func NewMonster(id int, kind Kind, tx, ty int) Monster {
 		m.AggroRange = 210
 		m.XPValue = 20
 		m.GoldValue = 8
-		m.SpriteCol, m.SpriteRow = 0, 4
+		m.Scale = core.HeroSpriteScale
+		m.SpriteCol, m.SpriteRow = 0, 0
 	case Bat:
 		m.Name = "DUSK BAT"
 		m.HP, m.MaxHP = 30, 30
@@ -102,7 +103,8 @@ func NewMonster(id int, kind Kind, tx, ty int) Monster {
 		m.XPValue = 42
 		m.GoldValue = 22
 		m.PhasesWalls = true
-		m.SpriteCol, m.SpriteRow = 6, 4
+		m.Scale = core.HeroSpriteScale
+		m.SpriteCol, m.SpriteRow = 0, 0
 	case Necromancer:
 		m.Name = "DREAD NECROMANCER"
 		m.HP, m.MaxHP = 240, 240
@@ -262,10 +264,6 @@ func (m *Monster) tryStep(vx, vy float64, world core.Collider) {
 }
 
 func (m *Monster) Draw(screen *ebiten.Image, camX, camY float64) {
-	halfPx := (core.SrcTileSize * m.Scale) / 2.0
-	sx := m.Pos.X - halfPx - camX
-	sy := m.Pos.Y - halfPx - camY
-
 	if m.Dead {
 		assets.DrawCell(screen, assets.Sheets.Dead, 1, 0, m.Pos.X-core.TilePixels/2.0-camX, m.Pos.Y-core.TilePixels/2.0-camY, core.TileScale)
 		return
@@ -275,14 +273,40 @@ func (m *Monster) Draw(screen *ebiten.Image, camX, camY float64) {
 	col := m.SpriteCol + cycle[(m.AnimTick/9)%4]
 	row := m.SpriteRow + int(m.Facing)
 
-	if m.HurtTimer > 0 {
-		assets.DrawCellTinted(screen, assets.Sheets.Chars, col, row, sx, sy, m.Scale, 2.2, 0.5, 0.5, 1.0)
-	} else if m.Kind == Necromancer {
-		assets.DrawCellTinted(screen, assets.Sheets.Chars, col, row, sx, sy, m.Scale, 0.85, 0.45, 1.35, 1.0)
-	} else if m.Kind == Ghost {
-		assets.DrawCellTinted(screen, assets.Sheets.Chars, col, row, sx, sy, m.Scale, 0.85, 0.95, 1.2, 0.82)
-	} else {
-		assets.DrawCell(screen, assets.Sheets.Chars, col, row, sx, sy, m.Scale)
+	var sx, sy, barAnchorY float64
+	switch m.Kind {
+	case Slime:
+		drawSize := float64(core.HeroCellSize) * m.Scale
+		sx = m.Pos.X - drawSize/2.0 - camX
+		sy = m.Pos.Y + core.TilePixels/2.0 - drawSize - camY
+		barAnchorY = sy + 20
+		if m.HurtTimer > 0 {
+			assets.DrawSizedCell(screen, assets.Sheets.Slime, core.HeroCellSize, col, row, sx, sy, m.Scale, false, 2.2, 0.5, 0.5, 1.0)
+		} else {
+			assets.DrawSizedCell(screen, assets.Sheets.Slime, core.HeroCellSize, col, row, sx, sy, m.Scale, false, 1, 1, 1, 1.0)
+		}
+	case Ghost:
+		drawSize := float64(core.HeroCellSize) * m.Scale
+		sx = m.Pos.X - drawSize/2.0 - camX
+		sy = m.Pos.Y + core.TilePixels/2.0 - drawSize - camY
+		barAnchorY = sy + 8
+		if m.HurtTimer > 0 {
+			assets.DrawSizedCell(screen, assets.Sheets.Ghost, core.HeroCellSize, col, row, sx, sy, m.Scale, false, 2.2, 0.5, 0.5, 1.0)
+		} else {
+			assets.DrawSizedCell(screen, assets.Sheets.Ghost, core.HeroCellSize, col, row, sx, sy, m.Scale, false, 1, 1, 1, 0.88)
+		}
+	default:
+		halfPx := (core.SrcTileSize * m.Scale) / 2.0
+		sx = m.Pos.X - halfPx - camX
+		sy = m.Pos.Y - halfPx - camY
+		barAnchorY = sy
+		if m.HurtTimer > 0 {
+			assets.DrawCellTinted(screen, assets.Sheets.Chars, col, row, sx, sy, m.Scale, 2.2, 0.5, 0.5, 1.0)
+		} else if m.Kind == Necromancer {
+			assets.DrawCellTinted(screen, assets.Sheets.Chars, col, row, sx, sy, m.Scale, 0.85, 0.45, 1.35, 1.0)
+		} else {
+			assets.DrawCell(screen, assets.Sheets.Chars, col, row, sx, sy, m.Scale)
+		}
 	}
 
 	if m.HP < m.MaxHP || m.Kind == Necromancer {
@@ -291,7 +315,7 @@ func (m *Monster) Draw(screen *ebiten.Image, camX, camY float64) {
 			barW = 64
 		}
 		bx := float32(m.Pos.X-camX) - barW/2
-		by := float32(sy) - 8
+		by := float32(barAnchorY) - 8
 		ebitvector.DrawFilledRect(screen, bx-1, by-1, barW+2, 6, color.NRGBA{R: 15, G: 10, B: 20, A: 220}, false)
 		fill := barW * float32(m.HP) / float32(m.MaxHP)
 		barCol := color.NRGBA{R: 230, G: 65, B: 75, A: 255}

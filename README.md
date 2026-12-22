@@ -41,7 +41,7 @@ make test
   - **Oakvale Village & Eastern Wilds:** Cottages, villagers with quest hints, healing shrine, river bridge, treasure chests, slimes, dusk bats, skeletons, and ancient stone ruins.
   - **The Shadow Crypt (Dungeon):** Descend the stone stairs into torch-lit chambers guarded by wall-phasing wraiths, skeletons, and the **Dread Necromancer** boss (fires 3-orb dark magic barrages).
 - **Real-Time Combat & Progression:** Directional sword arc slashes with knockback, ranged firebolts, loot drops (gold, hearts, potions), XP leveling, and automatic stat growth.
-- **Self-Contained Pure Go (`//go:embed`):** Embeds the native 48×48 `PixelFantasy` Outside & Inside tilesets (`images/tilesets/`), the 96×96 directional hero and village boy sprite sheets (`images/rpg/hero_swordsman.png`, `images/rpg/npc_boy.png`), and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
+- **Self-Contained Pure Go (`//go:embed`):** Embeds the native 48×48 `PixelFantasy` Outside & Inside tilesets (`images/tilesets/`), the 96×96 directional hero, village boy, slime, and wraith sprite sheets (`images/rpg/hero_swordsman.png`, `images/rpg/npc_boy.png`, `images/rpg/mon_slime.png`, `images/rpg/mon_ghost.png`), and procedurally synthesizes medieval overworld/dungeon music and retro chiptune SFX at runtime.
 
 ## Project Structure
 
@@ -49,15 +49,15 @@ make test
 .
 ├── main.go                 # Window setup & Ebitengine entrypoint
 ├── assets_embed.go         # //go:embed declaration for embedded PNG sprite sheets
-├── game_test.go            # Integration tests & PNG map preview generator
+├── assets_embed_test.go    # Embedded asset verification test
 └── internal/
     ├── core/               # Shared geometry (Vector, AABB, Collider), projectiles & loot types
-    ├── assets/             # Sprite sheet decoding & nearest-neighbor cell rendering
-    ├── audio/              # Procedural chiptune SFX & zone music synthesizer
-    ├── player/             # Hero movement, combat (sword & firebolt), XP/leveling & rendering
-    ├── enemy/              # Monster definitions, AI, boss patterns & zone spawn tables
-    ├── npc/                # Villager NPCs, dialogue cycling & overworld NPC spawns
-    ├── world/              # TileMap, collision, props, overworld & dungeon builders
+    ├── assets/             # Sprite sheet decoding, cell rendering & sheet tests
+    ├── audio/              # Procedural chiptune SFX, zone music synthesizer & audio tests
+    ├── player/             # Hero movement, combat (sword & firebolt), XP/leveling & hero tests
+    ├── enemy/              # Monster definitions, AI, boss patterns, spawns & monster tests
+    ├── npc/                # Villager NPCs, dialogue cycling, spawns & NPC tests
+    ├── world/              # TileMap, collision, props, overworld/dungeon builders & world tests
     ├── ui/                 # Bitmap pixel font, HUD bars, dialogue boxes & status overlays
-    └── game/               # Main game loop, zone transitions, combat & interaction wiring
+    └── game/               # Main game loop, zone transitions, combat wiring & map preview tests
 ```

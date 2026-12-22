@@ -15,6 +15,8 @@ import (
 const (
 	HeroSpritePath   = "images/rpg/hero_swordsman.png"
 	NPCBoySpritePath = "images/rpg/npc_boy.png"
+	GhostSpritePath  = "images/rpg/mon_ghost.png"
+	SlimeSpritePath  = "images/rpg/mon_slime.png"
 )
 
 type TilesetID int
@@ -68,6 +70,8 @@ type SpriteSheets struct {
 	Chars    *ebiten.Image
 	Hero     *ebiten.Image
 	NPCBoy   *ebiten.Image
+	Ghost    *ebiten.Image
+	Slime    *ebiten.Image
 	Dead     *ebiten.Image
 }
 
@@ -106,6 +110,14 @@ func Load(fsys fs.FS) error {
 	if err != nil {
 		return err
 	}
+	ghostImg, err := DecodePNG(fsys, GhostSpritePath)
+	if err != nil {
+		return err
+	}
+	slimeImg, err := DecodePNG(fsys, SlimeSpritePath)
+	if err != nil {
+		return err
+	}
 	deadImg, err := DecodePNG(fsys, "images/rpg/dead.png")
 	if err != nil {
 		return err
@@ -114,6 +126,8 @@ func Load(fsys fs.FS) error {
 	loaded.Chars = ebiten.NewImageFromImage(charsImg)
 	loaded.Hero = ebiten.NewImageFromImage(heroImg)
 	loaded.NPCBoy = ebiten.NewImageFromImage(npcBoyImg)
+	loaded.Ghost = ebiten.NewImageFromImage(ghostImg)
+	loaded.Slime = ebiten.NewImageFromImage(slimeImg)
 	loaded.Dead = ebiten.NewImageFromImage(deadImg)
 	Sheets = loaded
 	return nil
