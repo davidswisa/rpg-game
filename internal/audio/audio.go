@@ -217,7 +217,7 @@ func mixStereoChunk(outBytes []byte) {
 func SetMusicZone(zone core.MapZone) {
 	audioMu.Lock()
 	defer audioMu.Unlock()
-	if zone == core.ZoneDungeon && len(dungeonMusic) > 0 {
+	if (zone == core.ZoneDungeon || zone == core.ZoneCave) && len(dungeonMusic) > 0 {
 		musicLoop = dungeonMusic
 	} else if len(overworldMusic) > 0 {
 		musicLoop = overworldMusic

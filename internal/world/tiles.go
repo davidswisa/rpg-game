@@ -238,7 +238,7 @@ func (m *TileMap) EmitSprites(startTX, endTX, startTY, endTY, animTick int, emit
 		)
 	}
 
-	isDungeon := m.Zone == core.ZoneDungeon
+	isDungeon := m.Zone == core.ZoneDungeon || m.Zone == core.ZoneCave
 
 	// Pass 1: Terrain, walls, roofs, stairs, and bridges
 	for ty := startTY; ty <= endTY; ty++ {

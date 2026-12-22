@@ -166,8 +166,11 @@ func DrawHUD(screen *ebiten.Image, s State) {
 	DrawPixelText(screen, s.ActiveMap.Name, zoneX, 9, 2, 210, 225, 255, 255)
 
 	questText := "QUEST: FIND CRYPT EAST"
-	if s.ActiveMap.Zone == core.ZoneDungeon {
+	switch s.ActiveMap.Zone {
+	case core.ZoneDungeon:
 		questText = "QUEST: SLAY NECROMANCER"
+	case core.ZoneCave:
+		questText = "QUEST: EXPLORE CRYSTAL CAVE"
 	}
 	if s.GameWon {
 		questText = "QUEST COMPLETE!"

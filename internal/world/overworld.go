@@ -92,6 +92,8 @@ func BuildOverworldMap() *TileMap {
 		m.SetTile(23, y, TileDirt)
 	}
 	m.SetTile(23, 5, TileStairsDown)
+	// Crystal Cave entrance north of village
+	m.SetTile(10, 4, TileStairsDown)
 
 	m.Props = []MapProp{
 		{TX: 8, TY: 4, Kind: PropShrine, Message: "HEALING SHRINE: HP & MANA RESTORED!"},

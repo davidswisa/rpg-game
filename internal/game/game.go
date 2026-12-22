@@ -21,9 +21,13 @@ import (
 
 type Game struct {
 	OverworldMap      *world.TileMap
-	DungeonMap        *world.TileMap
 	OverworldMonsters []enemy.Monster
-	DungeonMonsters   []enemy.Monster
+
+	DungeonMap      *world.TileMap
+	DungeonMonsters []enemy.Monster
+
+	CaveMap      *world.TileMap
+	CaveMonsters []enemy.Monster
 
 	ActiveMap      *world.TileMap
 	ActiveMonsters *[]enemy.Monster
@@ -58,9 +62,13 @@ func (g *Game) Reset() {
 	audio.SetPlaybackState(false, false)
 
 	g.OverworldMap = world.BuildOverworldMap()
-	g.DungeonMap = world.BuildDungeonMap()
 	g.OverworldMonsters = enemy.SpawnOverworldMonsters()
+
+	g.DungeonMap = world.BuildDungeonMap()
 	g.DungeonMonsters = enemy.SpawnDungeonMonsters()
+
+	g.CaveMap = world.BuildCaveMap()
+	g.CaveMonsters = enemy.SpawnCaveMonsters()
 
 	g.ActiveMap = g.OverworldMap
 	g.ActiveMonsters = &g.OverworldMonsters
@@ -95,11 +103,17 @@ func (g *Game) SpawnFloatingText(pos core.Vector, text string, r, gr, b uint8) {
 func (g *Game) SwitchZone(target core.MapZone, destTX, destTY int) {
 	g.Bolts = nil
 	g.Drops = nil
-	if target == core.ZoneDungeon {
+
+	switch target {
+	case core.ZoneDungeon:
 		g.ActiveMap = g.DungeonMap
 		g.ActiveMonsters = &g.DungeonMonsters
 		g.ShowBanner("", "ENTERED THE SHADOW CRYPT...")
-	} else {
+	case core.ZoneCave:
+		g.ActiveMap = g.CaveMap
+		g.ActiveMonsters = &g.CaveMonsters
+		g.ShowBanner("", "ENTERED THE CRYSTAL CAVE...")
+	default:
 		g.ActiveMap = g.OverworldMap
 		g.ActiveMonsters = &g.OverworldMonsters
 		g.ShowBanner("", "RETURNED TO OAKVALE VILLAGE")
@@ -271,10 +285,17 @@ func (g *Game) Update() error {
 		ty := int(p.Pos.Y / core.TilePixels)
 		tile := g.ActiveMap.TileAt(tx, ty)
 		if tile == world.TileStairsDown && g.ActiveMap.Zone == core.ZoneOverworld {
-			g.SwitchZone(core.ZoneDungeon, 3, 10)
+			if tx == 10 && ty == 4 {
+				g.SwitchZone(core.ZoneCave, 2, 9)
+			} else {
+				g.SwitchZone(core.ZoneDungeon, 3, 10)
+			}
 			return nil
 		} else if tile == world.TileStairsUp && g.ActiveMap.Zone == core.ZoneDungeon {
 			g.SwitchZone(core.ZoneOverworld, 23, 6)
+			return nil
+		} else if tile == world.TileStairsUp && g.ActiveMap.Zone == core.ZoneCave {
+			g.SwitchZone(core.ZoneOverworld, 10, 5)
 			return nil
 		}
 	}

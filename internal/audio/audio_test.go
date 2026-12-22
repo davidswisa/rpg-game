@@ -21,6 +21,10 @@ func TestAudioSynthAndZoneMusic(t *testing.T) {
 	if !HasMusicLoop() {
 		t.Fatalf("expected dungeon music loop to be populated")
 	}
+	SetMusicZone(core.ZoneCave)
+	if !HasMusicLoop() {
+		t.Fatalf("expected cave music loop to be populated")
+	}
 	SetMusicZone(core.ZoneOverworld)
 
 	SetMuted(false)

@@ -212,7 +212,7 @@ func renderMapPreviewImage(t *testing.T, fsys fs.FS, m *world.TileMap, monsters 
 	}
 
 	h := player.NewHero(m.SpawnTX, m.SpawnTY)
-	if m.Zone == core.ZoneDungeon {
+	if m.Zone == core.ZoneDungeon || m.Zone == core.ZoneCave {
 		h.Facing = core.DirRight
 	}
 	hCol, hRow, offX, offY := h.SpriteFrame()
@@ -225,7 +225,6 @@ func renderMapPreviewImage(t *testing.T, fsys fs.FS, m *world.TileMap, monsters 
 }
 
 func TestGenerateMapPreview(t *testing.T) {
-	t.Skip()
 	repoRoot := filepath.Join("..", "..")
 	fsys := os.DirFS(repoRoot)
 	outDir := filepath.Join(repoRoot, "bin")
@@ -247,6 +246,11 @@ func TestGenerateMapPreview(t *testing.T) {
 			filename: "overworld_preview.png",
 			world:    world.BuildOverworldMap(),
 			monsters: enemy.SpawnOverworldMonsters(),
+		},
+		{
+			filename: "cave_preview.png",
+			world:    world.BuildCaveMap(),
+			monsters: enemy.SpawnCaveMonsters(),
 		},
 	}
 

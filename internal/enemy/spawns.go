@@ -22,3 +22,11 @@ func SpawnDungeonMonsters() []Monster {
 		NewMonster(106, Necromancer, 21, 10),
 	}
 }
+
+func SpawnCaveMonsters() []Monster {
+	return []Monster{
+		NewMonster(201, Bat, 8, 6),
+		NewMonster(202, Slime, 12, 10),
+		NewMonster(203, Ghost, 17, 9),
+	}
+}

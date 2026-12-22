@@ -58,6 +58,7 @@ type MapZone int
 const (
 	ZoneOverworld MapZone = 0
 	ZoneDungeon   MapZone = 1
+	ZoneCave      MapZone = 2
 )
 
 type Collider interface {
