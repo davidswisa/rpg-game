@@ -35,6 +35,8 @@ func BuildOverworldMap() *TileMap {
 		m.SetTile(15, y, TileWater)
 		m.SetTile(16, y, TileWater)
 	}
+
+	// TODO: fix bridge sprite
 	// Wooden bridge at y = 10..11
 	for y := 10; y <= 11; y++ {
 		m.SetTile(15, y, TileBridge)
@@ -51,6 +53,7 @@ func BuildOverworldMap() *TileMap {
 		}
 	}
 	for y := 6; y <= 16; y++ {
+		m.SetTile(6, y, TileDirt)
 		m.SetTile(7, y, TileDirt)
 	}
 
@@ -90,6 +93,7 @@ func BuildOverworldMap() *TileMap {
 	}
 	for y := 7; y <= 10; y++ {
 		m.SetTile(23, y, TileDirt)
+		m.SetTile(24, y, TileDirt)
 	}
 	m.SetTile(23, 5, TileStairsDown)
 	// Crystal Cave entrance north of village

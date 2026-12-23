@@ -276,8 +276,8 @@ func (m *TileMap) EmitSprites(startTX, endTX, startTY, endTY, animTick int, emit
 				emitAutotile96(
 					emit,
 					assets.TilesetOutsideA2,
-					2*core.TilePixels,
 					4*core.TilePixels,
+					1*core.TilePixels,
 					dx, dy,
 					isRoadLike(m.TileAt(tx-1, ty)),
 					isRoadLike(m.TileAt(tx+1, ty)),
